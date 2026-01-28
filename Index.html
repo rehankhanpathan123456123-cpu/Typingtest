@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Typing Test</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#ffffff;
+    margin:0;
+    text-align:center;
+}
+
+.top{
+    position:fixed;
+    top:0;
+    width:100%;
+    background:white;
+    padding:15px;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+.timer{
+    font-size:28px;
+    font-weight:bold;
+}
+
+.container{
+    margin-top:150px;
+    width:80%;
+    margin:auto;
+}
+
+.paragraph-box{
+    height:200px;
+    overflow-y:auto;
+    border:1px solid #ddd;
+    padding:15px;
+    font-size:22px;
+    line-height:35px;
+    text-align:left;
+    border-radius:10px;
+}
+
+.current-word{
+    background:#d0ebff;
+}
+
+.correct{
+    color:green;
+}
+
+.wrong{
+    color:red;
+}
+
+.typing-area{
+    margin-top:25px;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    font-size:20px;
+}
+
+.stats{
+    margin-top:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="top">
+    <div class="timer" id="timer">1:00</div>
+    <div class="stats">
+        WPM: <span id="wpm">0</span> |
+        Accuracy: <span id="accuracy">100</span>%
+    </div>
+</div>
+
+<div class="container">
+
+    <div class="paragraph-box" id="paragraph"></div>
+
+    <div class="typing-area">
+        <input type="text" id="input" placeholder="Start typing...">
+    </div>
+
+</div>
+
+<script>
+
+const textSample = `Success comes from consistent effort and daily focused practice. Growth happens when you challenge yourself and learn from mistakes. Discipline builds confidence and strong habits.`;
+
+let words = textSample.repeat(30).split(" ");
+let currentIndex = 0;
+let correctChars = 0;
+let totalChars = 0;
+let time = 60;
+let timerInterval;
+
+const paragraphDiv = document.getElementById("paragraph");
+const input = document.getElementById("input");
+
+function loadParagraph(){
+    paragraphDiv.innerHTML="";
+    words.forEach((word,i)=>{
+        let span=document.createElement("span");
+        span.innerText=word+" ";
+        if(i===0) span.classList.add("current-word");
+        paragraphDiv.appendChild(span);
+    });
+}
+
+function startTimer(){
+    timerInterval=setInterval(()=>{
+        time--;
+        let m=Math.floor(time/60);
+        let s=time%60;
+        document.getElementById("timer").innerText=m+":"+(s<10?"0":"")+s;
+        calculateWPM();
+        if(time<=0){
+            clearInterval(timerInterval);
+            input.disabled=true;
+        }
+    },1000);
+}
+
+function calculateWPM(){
+    let minutes=(60-time)/60;
+    let wpm=minutes>0?Math.round((correctChars/5)/minutes):0;
+    document.getElementById("wpm").innerText=wpm;
+
+    let accuracy=totalChars>0?Math.round((correctChars/totalChars)*100):100;
+    document.getElementById("accuracy").innerText=accuracy;
+}
+
+input.addEventListener("input",function(){
+    let typed=input.value;
+    let currentWord=words[currentIndex];
+    let spans=paragraphDiv.querySelectorAll("span");
+    let letters="";
+
+    for(let i=0;i<currentWord.length;i++){
+        if(typed[i]==null){
+            letters+=currentWord[i];
+        }
+        else if(typed[i]===currentWord[i]){
+            letters+=`<span class="correct">${currentWord[i]}</span>`;
+        }
+        else{
+            letters+=`<span class="wrong">${currentWord[i]}</span>`;
+        }
+    }
+
+    spans[currentIndex].innerHTML=letters+" ";
+
+    // auto scroll paragraph only
+    spans[currentIndex].scrollIntoView({behavior:"smooth",block:"center"});
+});
+
+input.addEventListener("keydown",function(e){
+
+    if(e.key===" "){
+        e.preventDefault();
+
+        let typed=input.value.trim();
+        let actual=words[currentIndex];
+
+        totalChars+=typed.length;
+        for(let i=0;i<typed.length;i++){
+            if(typed[i]===actual[i]){
+                correctChars++;
+            }
+        }
+
+        let spans=paragraphDiv.querySelectorAll("span");
+        spans[currentIndex].classList.remove("current-word");
+
+        currentIndex++;
+        spans[currentIndex]?.classList.add("current-word");
+
+        input.value="";
+    }
+
+    if(e.key==="Backspace" && input.value===""){
+        if(currentIndex>0){
+            let spans=paragraphDiv.querySelectorAll("span");
+            spans[currentIndex].classList.remove("current-word");
+            currentIndex--;
+            spans[currentIndex].classList.add("current-word");
+            input.value=words[currentIndex];
+        }
+    }
+
+});
+
+loadParagraph();
+startTimer();
+
+</script>
+
+</body>
+</html>
